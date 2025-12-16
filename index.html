@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>API REST - Modificar Datos</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    .flow-container {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+      margin: 2rem 0;
+      flex-wrap: wrap;
+      font-size: 0.875rem;
+    }
+    .flow-step {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 0.75rem 1.5rem;
+      border-radius: 0.5rem;
+      font-weight: 600;
+      min-width: 140px;
+      text-align: center;
+    }
+    .flow-arrow {
+      font-size: 1.5rem;
+      color: #667eea;
+      font-weight: bold;
+    }
+    .response-success {
+      border-left: 4px solid #10b981;
+      background-color: #ecfdf5;
+      color: #065f46;
+    }
+    .response-error {
+      border-left: 4px solid #ef4444;
+      background-color: #fef2f2;
+      color: #7f1d1d;
+    }
+    .data-box {
+      background: white;
+      border-radius: 0.5rem;
+      padding: 1rem;
+      margin: 0.75rem 0;
+      border: 2px solid #e5e7eb;
+      transition: all 0.3s ease;
+      cursor: pointer;
+    }
+    .data-box:hover {
+      border-color: #667eea;
+      box-shadow: 0 10px 25px rgba(102, 126, 234, 0.1);
+      transform: translateY(-2px);
+    }
+    .data-box.selected {
+      border-color: #667eea;
+      background: #f0f4ff;
+    }
+    .json-display {
+      background: #1f2937;
+      color: #10b981;
+      padding: 1rem;
+      border-radius: 0.375rem;
+      font-family: 'Courier New', monospace;
+      font-size: 0.875rem;
+      overflow-x: auto;
+      max-height: 400px;
+      overflow-y: auto;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-50 min-h-screen">
+  
+  <!-- Header -->
+  <header class="bg-white shadow-md sticky top-0 z-10">
+    <div class="max-w-7xl mx-auto px-6 py-6">
+      <h1 class="text-4xl font-bold text-gray-800 flex items-center gap-3">
+        <span>🔌</span> API REST - Modificador de Datos
+      </h1>
+      <p class="text-gray-600 mt-2">Cliente → Servidor → Modificación → Respuesta</p>
+    </div>
+  </header>
+
+
+  <!-- Diagrama de flujo -->
+  <div class="max-w-7xl mx-auto px-6 mt-6">
+    <div class="bg-white rounded-lg shadow p-6 mb-6">
+      <h2 class="text-lg font-semibold text-gray-800 mb-4">📊 Flujo de Datos</h2>
+      <div class="flow-container">
+        <div class="flow-step">1️⃣ Obtiene Datos</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step">2️⃣ Selecciona Campo</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step">3️⃣ Modifica Valor</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step">4️⃣ Envía Servidor</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step">5️⃣ Recibe Respuesta</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contenedor principal -->
+  <main class="max-w-7xl mx-auto px-6 pb-12">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      
+      <!-- Panel 1: Obtener Datos -->
+      <section class="bg-white rounded-lg shadow-lg overflow-hidden h-fit">
+        <div class="bg-gradient-to-r from-blue-500 to-blue-600 px-6 py-4">
+          <h2 class="text-xl font-bold text-white">📥 Paso 1: Obtener Datos</h2>
+        </div>
+        <div class="p-6">
+          <p class="text-gray-600 text-sm mb-4">Haz clic para obtener los usuarios del servidor:</p>
+          <button id="btnObtenerUsuarios" 
+                  class="w-full bg-blue-500 hover:bg-blue-600 text-white font-semibold py-3 px-4 rounded-lg transition duration-200 mb-4">
+            📤 Obtener Usuarios
+          </button>
+          <div id="usuariosContainer" class="space-y-2">
+            <p class="text-gray-500 text-center text-sm">Esperando...</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Panel 2: Seleccionar y Modificar -->
+      <section class="bg-white rounded-lg shadow-lg overflow-hidden lg:col-span-2">
+        <div class="bg-gradient-to-r from-purple-500 to-purple-600 px-6 py-4">
+          <h2 class="text-xl font-bold text-white">✏️ Paso 2 & 3: Selecciona y Modifica</h2>
+        </div>
+        <div class="p-6">
+          <div id="editPanel" class="hidden">
+            <div class="bg-blue-50 border-l-4 border-blue-500 p-4 mb-4 rounded">
+              <p class="text-sm text-gray-700">
+                <strong>Usuario Seleccionado:</strong> <span id="usuarioSeleccionado" class="font-semibold text-blue-600"></span>
+              </p>
+              <p class="text-sm text-gray-600 mt-2" id="datosActuales"></p>
+            </div>
+
+            <div class="space-y-4">
+              <!-- Tipo de Modificación -->
+              <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-3">🎯 ¿Qué deseas modificar?</label>
+                <div class="flex gap-3">
+                  <label class="flex items-center gap-2 cursor-pointer p-2 border-2 border-gray-300 rounded-lg hover:border-purple-500 flex-1">
+                    <input type="radio" name="tipoModificacion" value="valor" checked class="w-4 h-4">
+                    <span class="text-sm">✍️ Solo Valor</span>
+                  </label>
+                  <label class="flex items-center gap-2 cursor-pointer p-2 border-2 border-gray-300 rounded-lg hover:border-purple-500 flex-1">
+                    <input type="radio" name="tipoModificacion" value="clave" class="w-4 h-4">
+                    <span class="text-sm">🔑 Solo Clave</span>
+                  </label>
+                  <label class="flex items-center gap-2 cursor-pointer p-2 border-2 border-gray-300 rounded-lg hover:border-purple-500 flex-1">
+                    <input type="radio" name="tipoModificacion" value="ambas" class="w-4 h-4">
+                    <span class="text-sm">🔄 Ambas</span>
+                  </label>
+                </div>
+              </div>
+
+              <div>
+                <label for="editKey" class="block text-sm font-semibold text-gray-700 mb-2">
+                  🔑 Selecciona el Campo:
+                </label>
+                <select id="editKey" class="w-full border-2 border-gray-300 rounded-lg p-3 focus:border-purple-500 focus:outline-none text-gray-700">
+                  <option value="">Selecciona un campo...</option>
+                </select>
+              </div>
+
+              <!-- Sección: Modificar Valor -->
+              <div id="seccionValor" class="block">
+                <label for="editValue" class="block text-sm font-semibold text-gray-700 mb-2">
+                  ✍️ Nuevo Valor:
+                </label>
+                <input id="editValue" type="text" placeholder="Escribe el nuevo valor aquí" 
+                       class="w-full border-2 border-gray-300 rounded-lg p-3 focus:border-purple-500 focus:outline-none text-gray-700">
+                <p class="text-xs text-gray-500 mt-1">Valor actual: <code id="valorActualMostrado" class="bg-gray-200 px-1 rounded">-</code></p>
+              </div>
+
+              <!-- Sección: Modificar Clave -->
+              <div id="seccionClave" class="hidden">
+                <label for="editNewKey" class="block text-sm font-semibold text-gray-700 mb-2">
+                  🔑 Nuevo Nombre para la Clave:
+                </label>
+                <input id="editNewKey" type="text" placeholder="Escribe el nuevo nombre de la clave" 
+                       class="w-full border-2 border-gray-300 rounded-lg p-3 focus:border-purple-500 focus:outline-none text-gray-700">
+                <p class="text-xs text-gray-500 mt-1">Clave actual: <code id="claveActualMostrada" class="bg-gray-200 px-1 rounded">-</code></p>
+              </div>
+
+              <button id="btnEnviarModificacion" 
+                      class="w-full bg-purple-500 hover:bg-purple-600 text-white font-semibold py-3 px-4 rounded-lg transition duration-200">
+                📨 Paso 4: Enviar al Servidor
+              </button>
+            </div>
+          </div>
+          <div id="editEmpty" class="text-center text-gray-500 py-12">
+            <p class="text-lg">👆 Selecciona un usuario de la izquierda para empezar</p>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- Panel de Respuesta del Servidor -->
+    <section class="bg-white rounded-lg shadow-lg mt-6 overflow-hidden">
+      <div class="bg-gradient-to-r from-green-500 to-green-600 px-6 py-4">
+        <h2 class="text-xl font-bold text-white">📥 Paso 5: Respuesta del Servidor</h2>
+      </div>
+      <div class="p-6">
+        <div id="respuestaContainer" class="space-y-4">
+          <p class="text-center text-gray-500">Las respuestas del servidor aparecerán aquí</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Panel de Datos JSON para desarrolladores -->
+    <section class="bg-white rounded-lg shadow-lg mt-6 overflow-hidden">
+      <div class="bg-gradient-to-r from-indigo-500 to-indigo-600 px-6 py-4">
+        <h2 class="text-xl font-bold text-white">🔍 Consola para Desarrolladores</h2>
+      </div>
+      <div class="p-6">
+        <details>
+          <summary class="cursor-pointer font-semibold text-gray-700 hover:text-gray-900">Ver JSON Raw (Desarrollo)</summary>
+          <div id="jsonDisplay" class="json-display mt-4">
+            // Los datos aparecerán aquí en formato JSON
+          </div>
+        </details>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
